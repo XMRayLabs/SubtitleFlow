@@ -10,7 +10,7 @@ from . import srt, fcpxml
 from .safety import safe_tree, read_json, read_bytes, atomic_write, SRT_LIMIT
 from .api import Client, APIConfig, Cancelled
 from .merge import MergeOptions, merge
-from .translate import translate, ai_boundaries, atomic_json
+from .translate import translate, ai_boundaries, atomic_json, language_name, DEFAULT_LANGUAGE
 from .clean import clean, report as clean_report, summary as clean_summary
 
 
@@ -23,6 +23,7 @@ class JobOptions:
     export_fcpxml: bool = False
     fps: str = "25"
     number_translated: bool = False   # 在翻译后的字幕正文开头加顺序编号，只影响翻译后的 SRT
+    target_language: str = DEFAULT_LANGUAGE   # 翻译目标语言，取值见 translate.LANGUAGES
 
 
 class Job:
@@ -39,6 +40,7 @@ class Job:
             raise ValueError("未知处理模式")
         if not 1 <= self.options.batch_size <= 200:
             raise ValueError("每批条目数必须在 1–200 之间")
+        language_name(self.options.target_language)
         needs_api = self.options.mode in ("translate", "both") or (self.options.ai and self.options.mode != "fcpxml")
         if self.exports_fcpxml():
             fcpxml.ExportOptions(fps=self.options.fps).validate()
@@ -51,6 +53,7 @@ class Job:
             report["settings"]["options"].setdefault("export_fcpxml", False)
             report["settings"]["options"].setdefault("fps", "25")
             report["settings"]["options"].setdefault("number_translated", False)
+            report["settings"]["options"].setdefault("target_language", DEFAULT_LANGUAGE)
             if report["settings"] != settings:
                 raise ValueError("恢复任务的参数或模型已改变，请新建任务")
         else:
@@ -147,7 +150,8 @@ class Job:
                     on_activity = self.activity(client, index, item["name"], "翻译")
                     cues = translate(cues, client, self.options.batch_size,
                                      self.root / ".progress" / (item["name"] + ".json"),
-                                     self.stage_progress(index, "翻译"), on_activity)
+                                     self.stage_progress(index, "翻译"), on_activity,
+                                     self.options.target_language)
                     client.check()
                     # 编号只写进翻译后的 SRT：FCPXML 标题里不该出现它
                     srt.write(self.root / "翻译后的srt" / item["name"],

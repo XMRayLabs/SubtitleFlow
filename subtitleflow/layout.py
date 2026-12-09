@@ -155,7 +155,13 @@ def build(window, table_type):
                        ("清理字幕", "clean")):
         w.mode.addItem(text, mode)
     w.mode.setMinimumWidth(185)
-    mainrow = row(label("处理方式", "section"), w.mode)
+    from .translate import LANGUAGES
+    w.target_language = QComboBox()
+    for code, (name, _) in LANGUAGES.items():
+        w.target_language.addItem(name, code)
+    w.target_language.setMaxVisibleItems(15)
+    w.target_language_label = label("翻译为")
+    mainrow = row(label("处理方式", "section"), w.mode, w.target_language_label, w.target_language)
     mainrow.addStretch()
     w.advanced_button = button("高级选项", lambda: w.advanced.setVisible(not w.advanced.isVisible()), "quiet")
     mainrow.addWidget(w.advanced_button)
@@ -304,5 +310,6 @@ def build(window, table_type):
     update_layout.addWidget(w.update_status)
     w.mode.currentIndexChanged.connect(w.refresh_mode)
     w.export_xml.toggled.connect(w.refresh_mode)
+    w.target_language.currentIndexChanged.connect(w.refresh_mode)
     w.refresh_mode()
     w.show_page(PAGES[0][0])

@@ -192,14 +192,18 @@ class Window(QMainWindow):
         if not merging:
             self.advanced.hide()
         self.export_xml.setVisible(mode not in ("fcpxml", "clean"))
-        self.number_translated.setVisible(mode in ("translate", "both"))
+        translating = mode in ("translate", "both")
+        self.number_translated.setVisible(translating)
+        self.target_language.setVisible(translating)
+        self.target_language_label.setVisible(translating)
+        language = self.target_language.currentText()
         xml = mode == "fcpxml" or (mode != "clean" and self.export_xml.isChecked())
         self.fps.setVisible(xml)
         self.fps_label.setVisible(xml)
         self.mode_note.setText({
-            "both": "先合并完整句子，再翻译为简体中文。",
+            "both": f"先合并完整句子，再翻译为{language}。",
             "merge": "完整句子优先，保留原文与时间轴。无需翻译服务。",
-            "translate": "保留每条字幕的时间轴，翻译为简体中文。",
+            "translate": f"保留每条字幕的时间轴，翻译为{language}。",
             "fcpxml": "转换为 Final Cut Pro 可编辑标题，无需翻译服务。",
             "clean": "去掉乱码字符，删除语音识别产生的乱码条目，另附清理报告供核对。无需翻译服务。",
         }[mode])
@@ -262,7 +266,8 @@ class Window(QMainWindow):
                           MergeOptions(self.target.value(), self.silence.value(), self.tolerance.value()),
                           self.batch.value(), self.ai.isChecked() and self.mode.currentData() in ("merge", "both"),
                           self.export_xml.isChecked(), self.fps.currentText(),
-                          self.number_translated.isChecked() and self.mode.currentData() in ("translate", "both"))
+                          self.number_translated.isChecked() and self.mode.currentData() in ("translate", "both"),
+                          self.target_language.currentData())
 
     def save_settings(self):
         data = {"base": self.base.text(), "model": self.model.currentText(), "output": self.output.text(),
@@ -317,6 +322,7 @@ class Window(QMainWindow):
         self.export_xml.setChecked(data.get("export_fcpxml", False))
         self.fps.setCurrentText(data.get("fps", "25"))
         self.number_translated.setChecked(data.get("number_translated", False))
+        self.target_language.setCurrentIndex(max(0, self.target_language.findData(data.get("target_language", "zh-CN"))))
 
     def start(self, resume=None):
         if self.busy():
